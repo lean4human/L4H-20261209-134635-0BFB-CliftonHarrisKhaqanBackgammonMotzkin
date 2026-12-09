@@ -9,5 +9,35 @@
   "harness_revision": "3c7feca4c5b3db77c2eb837228d8c3240ce17095",
   "repository": "lean4human/L4H-20261209-134635-0BFB-CliftonHarrisKhaqanBackgammonMotzkin",
   "schema": "mathesis.paper-targets.v1",
-  "targets": {}
+  "targets": {
+    "proposition": {
+      "kind": "open-question",
+      "reading": {
+        "en": {
+          "statement": "Fix \\(k\\in\\mathbb N\\). For \\(n>k\\), let \\(\\pi_{n,k}\\) be the permutation with increasing prefix \\(1,\\ldots,k\\) and decreasing suffix \\(n,n-1,\\ldots,k+1\\). Can the number of preference words with backgammon outcome \\(\\pi_{n,k}\\) be expressed as a sum involving Motzkin numbers whose indices depend on \\(n\\)?\n\nLet \\(M_m\\) be the ordinary Motzkin number and \\(C_i\\) the \\(i\\)th Catalan number. Define the polynomials \\(Q_k(T)\\) by\n\\[Q_0(T)=1,\\qquad Q_{k+1}(T)=T^2Q_k(T)-T\\sum_{i=0}^{k} C_iQ_{k-i}(T).\\]\n\nProve in Lean that for every \\(k<n\\),\n\\[\\left|O_B^{-1}(\\pi_{n,k})\\right|=\\sum_{j=0}^{2k} [T^j]Q_k(T)\\,M_{n-k+j}.\\]",
+          "title": "Increasing-prefix backgammon outcomes as signed Motzkin sums",
+          "value": "The formula answers Question 5.2 for any fixed prefix length. Its coefficients depend only on that length, and all dependence on the number of cars enters through the Motzkin indices."
+        },
+        "zh": {
+          "statement": "固定 \\(k\\in\\mathbb N\\)。对 \\(n>k\\)，令 \\(\\pi_{n,k}\\) 为由递增前缀 \\(1,\\ldots,k\\) 和递减后缀 \\(n,n-1,\\ldots,k+1\\) 构成的排列。产生双陆棋停车结果 \\(\\pi_{n,k}\\) 的偏好序列数，能否写成若干下标依赖于 \\(n\\) 的 Motzkin 数的和？\n\n记 \\(M_m\\) 为普通 Motzkin 数，\\(C_i\\) 为第 \\(i\\) 个 Catalan 数。定义多项式 \\(Q_k(T)\\)\n\\[Q_0(T)=1,\\qquad Q_{k+1}(T)=T^2Q_k(T)-T\\sum_{i=0}^{k} C_iQ_{k-i}(T).\\]\n\n在 Lean 中证明，对每个 \\(k<n\\)，都有\n\\[\\left|O_B^{-1}(\\pi_{n,k})\\right|=\\sum_{j=0}^{2k} [T^j]Q_k(T)\\,M_{n-k+j}.\\]",
+          "title": "递增前缀的双陆棋停车结果与带符号的 Motzkin 数和",
+          "value": "该公式回答了问题 5.2 对任意固定前缀长度的提问。系数只依赖于前缀长度，车辆数仅通过 Motzkin 数的下标进入公式。"
+        }
+      },
+      "source": {
+        "authors": [
+          "Alexander Clifton",
+          "Pamela E. Harris",
+          "Maryam Khaqan"
+        ],
+        "locator": "arXiv:2611.29890v1, Section 5, Question 5.2, printed p. 27.",
+        "path": "README.md",
+        "prior_credit": "Clifton, Harris, and Khaqan give the cases of prefix length 0, 1, and 2 in Theorem 1.8 and Corollaries 1.9–1.10 on their stated ranges. The fixed TrureTuring declaration proves the signed Motzkin formula on the range of Question 5.2.",
+        "revision": "1ac66ce5963f490b68cf544c43e244e4e6c553a3",
+        "sha256": "3e90ac860cfc8e5a0dcbe56b3d3fce3f85df7e6f7b6e3f6b7258ed3e5f7cf7cc"
+      },
+      "state": "preparing",
+      "target_digest": "f7bab5faa843f6a8b424d50fa969de0dd94b5ad8501b4317556d9c86442effc4"
+    }
+  }
 }
