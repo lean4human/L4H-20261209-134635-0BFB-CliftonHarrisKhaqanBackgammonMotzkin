@@ -1,0 +1,85 @@
+{
+  "clauses": [
+    {
+      "boundary_cases": "A vacant preferred slot takes the car immediately. If an occupied preferred slot is replaced, all previously vacant slots are still available for the displaced car.",
+      "clause": "parking-rule",
+      "conclusion": "The arrival replaces the preferred-slot entry. If the entry held a car, scanning the updated lot from the beginning moves that car into the first zero.",
+      "definitions": "The list holds car labels in spot order. Zero marks an empty slot. The one-based preferred spot is converted to a zero-based index.",
+      "dependencies": "The movement and the fold use Mathlib list operations and the zero sentinel. These definitions do not import an upstream parking algorithm.",
+      "hypotheses": "Every enumerated preference lies between one and the lot length. Before each of the n arrivals at least one slot is vacant.",
+      "nonvacuity": "With two spots, the word (2,2) sends car one to spot one after car two arrives and has outcome (1,2).",
+      "quantifiers": "The left-to-right fold applies one transition to each preference, with car labels starting at one and advancing by one.",
+      "scope_and_credit": "The transition and the spot-order convention are taken from Clifton, Harris and Khaqan, section 1.2, printed p. 4.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "The recursive generator uses a singleton list containing the empty word at length zero. The target considers positive n, so its choice list is nonempty.",
+      "clause": "preference-fiber",
+      "conclusion": "The generator and filter give exactly the words in the requested outcome fiber. Unique labels and unique generated tails prevent duplicate words.",
+      "definitions": "List.range followed by Nat.succ enumerates the spot labels once. Prepending each choice enumerates all words, and filtering tests equality of the full outcome.",
+      "dependencies": "The fiber uses the parking fold and decidable list equality. Proposition 1.5 identifies the set of successful words with the full word domain.",
+      "hypotheses": "The target outcome has length n, so the generator uses the same n for the length and for the number of legal spot labels.",
+      "nonvacuity": "The word obtained by giving each car its position in the desired permutation parks without displacement and belongs to the fiber.",
+      "quantifiers": "For each of the n preference positions there is an independent choice from the same set of all n spot labels.",
+      "scope_and_credit": "The fiber is the inverse image defined after Proposition 1.5, printed p. 5. It counts words with this specific outcome, as in Question 5.2.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "At n = k + 1 the only suffix label is k + 1. The frozen text expressly includes the empty prefix and uses the strict inequality to exclude the diagonal.",
+      "clause": "prefix-and-range",
+      "conclusion": "The concatenation has length n and spells 1 through k followed by n down through k plus one, the permutation in Question 5.2.",
+      "definitions": "The target concatenates the labels 1 through k with the reverse of 1 through n minus k after shifting each suffix label by k.",
+      "dependencies": "The target uses reverseOutcome and withIncreasingPrefix, both defined in the frozen file. The published reverse case supports the empty-prefix extension.",
+      "hypotheses": "The strict inequality makes n positive and the suffix nonempty. Natural subtraction n minus k consequently gives the intended suffix length.",
+      "nonvacuity": "Every prefix length in the target has an allowed input n = k + 1, so the universal implication makes a claim for every prefix length.",
+      "quantifiers": "The universal quantifiers over n and k with premise k < n are equivalent to fixing k first and taking every n greater than k.",
+      "scope_and_credit": "Clifton, Harris and Khaqan ask for arbitrary fixed positive k in Question 5.2 and give the k = 0 case in Theorem 1.8.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "The generator accepts one empty walk from height zero. At n > k each sum index is at least one, even when k = 0.",
+      "clause": "ordinary-motzkin",
+      "conclusion": "The length of the generated list equals the ordinary Motzkin number because every valid path has a unique first-step branch at each stage.",
+      "definitions": "At positive remaining length the branches prepend the distinct height changes zero, one and minus one. Each branch updates the natural height for the remaining walk.",
+      "dependencies": "Only the remaining length decreases on every recursive call. Horizontal coordinates are determined by the number of steps taken.",
+      "hypotheses": "The down branch requires positive current height, and the empty continuation is accepted precisely at height zero.",
+      "nonvacuity": "The word of all horizontal steps is an admissible walk at each length, and a down step starting at zero is excluded by the recursion.",
+      "quantifiers": "For every length m used by the sum, the recursion enumerates all permitted step words of that length, beginning at height zero.",
+      "scope_and_credit": "Definition 3.14 and equation (3) on printed p. 15 define the ordinary Motzkin count used by the paper and the frozen formula.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "The constant coefficient is zero in each positive row. For k = 0 the list is [1]. The recurrence bounds the degree by 2k, so no higher coefficient is needed.",
+      "clause": "signed-coefficient-recurrence",
+      "conclusion": "The head row supplies the degree-two shift, and the indexed subtraction at the preceding degree supplies the degree-one Catalan convolution.",
+      "definitions": "The Catalan function uses choose(2i,i) divided by i + 1. Coefficient rows are integer-valued degree functions ordered from the newest polynomial down to Q zero.",
+      "dependencies": "The frozen recurrence uses natural binomial coefficients and integer subtraction. The fixed upstream statement uses liftCatalan with the usual initial value and Catalan convolution.",
+      "hypotheses": "At k = 0 the row contains just Q zero. The recursive step reads the Q k minus i row at index i and uses the integer cast of the Catalan factor.",
+      "nonvacuity": "The first positive row is [0,-1,1], giving the first nontrivial difference of two Motzkin counts in Corollary 1.9.",
+      "quantifiers": "The recursion specifies coefficients for every natural prefix length and degree. At step k + 1 the summation runs through i from zero to k.",
+      "scope_and_credit": "The Catalan numbers are standard and occur in Theorem 1.6. The general shift-polynomial recurrence belongs to the fixed TrureTuring solution.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "At k = 0 the sole term is M_n. At the shortest positive suffix the list starts at M_1. No n = k claim is required.",
+      "clause": "signed-motzkin-equality",
+      "conclusion": "For each fixed k the weights are independent of n. The resulting signed sum of the ordinary Motzkin counts is an explicit affirmative answer to the question.",
+      "definitions": "The left side counts the parking fiber and casts its cardinality to Int. The right side sums products of integer coefficients and integer casts of walk counts.",
+      "dependencies": "The equality combines the fiber enumeration, ordinary walks and coefficient recursion from the frozen file. The fixed upstream declaration proves the corresponding formula for k ≤ n with its own definitions.",
+      "hypotheses": "The strict bound gives well-defined nonnegative indices. Offsetting the coefficient list with zipIdx starts the indices at n minus k and finishes at n plus k.",
+      "nonvacuity": "The pair (n,k) = (2,1) is admissible. The right side is M_3 minus M_2, which equals two and matches the two words with outcome (1,2).",
+      "quantifiers": "The equality is asserted for every pair of natural lengths satisfying k < n. Its finite degree sum includes both endpoints, zero and 2k.",
+      "scope_and_credit": "Question 5.2 supplies the counting problem. Theorem 1.8 and Corollaries 1.9 and 1.10 give the original special cases, and TrureTuring supplies the general signed formula.",
+      "verdict": "matches"
+    }
+  ],
+  "disposition": "supported",
+  "omitted_source_clauses": [],
+  "proposal_digest": "b957c2cd6f056534ce4e532bfa7ece358e256a1b62f211282edc3439a2ae1903",
+  "repository": "lean4human/L4H-20261209-134635-0BFB-CliftonHarrisKhaqanBackgammonMotzkin",
+  "reviewer_operation": "site-review-LLuLEoXqhNsTgbNqKqR65tlz-WW17aFxId8QfCAekoM",
+  "schema": "mathesis.paper-target-audit.v1",
+  "source_completeness_argument": "The audit covers the permitted preference words, exact bump-and-relocate rule, outcome permutation, strict range, ordinary Motzkin walks, Catalan coefficient recurrence and the complete signed equality. Question 5.2 has one requested family and the registered formula provides a uniform affirmative answer. The empty prefix is supported by Theorem 1.8. The remaining questions in section 5 ask about extrema, displacement multisets or additional parking spots and have separate paper coordinates.",
+  "source_digest": "3e90ac860cfc8e5a0dcbe56b3d3fce3f85df7e6f7b6e3f6b7258ed3e5f7cf7cc",
+  "target_id": "proposition"
+}
