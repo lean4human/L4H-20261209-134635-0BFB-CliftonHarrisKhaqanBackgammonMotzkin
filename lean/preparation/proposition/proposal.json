@@ -1,0 +1,107 @@
+{
+  "clauses": [
+    {
+      "excerpt": "Each arriving car takes its preferred spot, and any car occupying that spot moves to the least vacant spot. The map \\(O_B\\) lists the cars in spot order.",
+      "id": "parking-rule",
+      "lean_fragment": "def backgammonMoveToVacancy (car : Nat) : List Nat → List Nat\n  | [] => []\n  | spot :: spots =>\n    if spot = 0 then car :: spots else spot :: backgammonMoveToVacancy car spots\n\ndef backgammonParkAt (car preferred : Nat) (lot : List Nat) : List Nat :=\n  let index := preferred - 1\n  match lot.drop index with\n  | [] => lot\n  | displaced :: rest =>\n    let parked := lot.take index ++ (car :: rest)\n    if displaced = 0 then parked else backgammonMoveToVacancy displaced parked\n\ndef backgammonOutcome (word : List Nat) : List Nat :=\n  (word.zipIdx 1).foldl (fun lot (preferred, car) => backgammonParkAt car preferred lot)\n    (List.replicate word.length 0)",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "A preference word belongs to \\([n]^n\\), where \\([n]=\\{1,\\ldots,n\\}\\).",
+      "id": "preference-fiber",
+      "lean_fragment": "def backgammonPreferenceWords (choices : List Nat) : Nat → List (List Nat)\n  | 0 => [[]]\n  | length + 1 =>\n    let shorter := backgammonPreferenceWords choices length\n    choices.flatMap (fun spot => shorter.map (fun word => spot :: word))\n\ndef outcomeWords (outcome : List Nat) : List (List Nat) :=\n  (backgammonPreferenceWords ((List.range outcome.length).map Nat.succ) outcome.length).filter\n    (fun word => backgammonOutcome word == outcome)",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "Fix \\(k\\in\\mathbb N\\). For \\(n>k\\), let \\(\\pi_{n,k}\\) be the permutation with increasing prefix \\(1,\\ldots,k\\) and decreasing suffix \\(n,n-1,\\ldots,k+1\\). Can the number of preference words with backgammon outcome \\(\\pi_{n,k}\\) be expressed as a sum involving Motzkin numbers whose indices depend on \\(n\\)?",
+      "id": "prefix-and-range",
+      "lean_fragment": "def wishpool_target_prop : Prop :=\n  ∀ (n k : Nat), k < n →\n    ((outcomeWords (withIncreasingPrefix k (reverseOutcome (n - k)))).length : Int) =",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "\\(M_m\\) counts length-\\(m\\) walks with steps of height change \\(-1,0,1\\) that start and end at zero and stay nonnegative.",
+      "id": "ordinary-motzkin",
+      "lean_fragment": "def backgammonMotzkinWalksFrom : Nat → Nat → List (List Int)\n  | 0, height => if height = 0 then [[]] else []\n  | steps + 1, height =>\n    let level := (backgammonMotzkinWalksFrom steps height).map (fun walk => 0 :: walk)\n    let up := (backgammonMotzkinWalksFrom steps (height + 1)).map (fun walk => 1 :: walk)\n    let down := match height with\n      | 0 => []\n      | lower + 1 =>\n        (backgammonMotzkinWalksFrom steps lower).map (fun walk => (-1) :: walk)\n    level ++ up ++ down\n\ndef motzkinWalks (n : Nat) : List (List Int) :=\n  backgammonMotzkinWalksFrom n 0",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "Let \\(M_m\\) be the ordinary Motzkin number and \\(C_i\\) the \\(i\\)th Catalan number. Define the polynomials \\(Q_k(T)\\) by\n\\[Q_0(T)=1,\\qquad Q_{k+1}(T)=T^2Q_k(T)-T\\sum_{i=0}^{k} C_iQ_{k-i}(T).\\]",
+      "id": "signed-coefficient-recurrence",
+      "lean_fragment": "def backgammonCatalan (n : Nat) : Nat :=\n  Nat.choose (2 * n) n / (n + 1)\n\ndef backgammonCoefficientRows : Nat → List (Nat → Int)\n  | 0 => [fun degree => if degree = 0 then 1 else 0]\n  | k + 1 =>\n    let previous := backgammonCoefficientRows k\n    let next : Nat → Int := fun\n      | 0 => 0\n      | degree + 1 =>\n        let shifted := match degree with\n          | 0 => 0\n          | j + 1 => (previous.headD (fun _ => 0)) j\n        shifted - ((previous.zipIdx 0).map\n          (fun (coeff, i) => (backgammonCatalan i : Int) * coeff degree)).sum\n    next :: previous\n\ndef signedCoefficients (k : Nat) : List Int :=\n  let coeff := (backgammonCoefficientRows k).headD (fun _ => 0)\n  (List.range (2 * k + 1)).map coeff",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "Prove in Lean that for every \\(k<n\\),\n\\[\\left|O_B^{-1}(\\pi_{n,k})\\right|=\\sum_{j=0}^{2k} [T^j]Q_k(T)\\,M_{n-k+j}.\\]",
+      "id": "signed-motzkin-equality",
+      "lean_fragment": "def wishpool_target_prop : Prop :=\n  ∀ (n k : Nat), k < n →\n    ((outcomeWords (withIncreasingPrefix k (reverseOutcome (n - k)))).length : Int) =\n      (((signedCoefficients k).zipIdx (n - k)).map\n        (fun (a, j) => a * ((motzkinWalks j).length : Int))).sum",
+      "source": "README.md"
+    }
+  ],
+  "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+  },
+  "kind": "open-question",
+  "producer_operation": "site-publication-1ac66ce5963f490b68cf544c43e244e4e6c553a3",
+  "reading": {
+    "en": {
+      "contribution": "The registered statement specifies explicit Catalan-dependent integer coefficients and expresses the count for every n greater than k through ordinary Motzkin numbers with indices n minus k through n plus k.",
+      "credit": "Alexander Clifton, Pamela E. Harris and Maryam Khaqan posed Question 5.2 and proved the three short-prefix formulas. The fixed TrureTuring declaration gives the general signed formula for its parking, coefficient and walk definitions.",
+      "motivation": "The paper counts preference words with particular backgammon outcomes. Its examples for prefix lengths zero, one and two lead to the question for an arbitrary fixed increasing prefix.",
+      "statement": "Fix \\(k\\in\\mathbb N\\). For \\(n>k\\), let \\(\\pi_{n,k}\\) be the permutation with increasing prefix \\(1,\\ldots,k\\) and decreasing suffix \\(n,n-1,\\ldots,k+1\\). Can the number of preference words with backgammon outcome \\(\\pi_{n,k}\\) be expressed as a sum involving Motzkin numbers whose indices depend on \\(n\\)?\n\nLet \\(M_m\\) be the ordinary Motzkin number and \\(C_i\\) the \\(i\\)th Catalan number. Define the polynomials \\(Q_k(T)\\) by\n\\[Q_0(T)=1,\\qquad Q_{k+1}(T)=T^2Q_k(T)-T\\sum_{i=0}^{k} C_iQ_{k-i}(T).\\]\n\nProve in Lean that for every \\(k<n\\),\n\\[\\left|O_B^{-1}(\\pi_{n,k})\\right|=\\sum_{j=0}^{2k} [T^j]Q_k(T)\\,M_{n-k+j}.\\]",
+      "title": "Increasing-prefix backgammon outcomes as signed Motzkin sums"
+    },
+    "zh": {
+      "contribution": "登记命题用 Catalan 数递推确定整数系数，并用下标从 n−k 到 n+k 的普通 Motzkin 数表示每个 n>k 的停车结果纤维大小。",
+      "credit": "Alexander Clifton、Pamela E. Harris 和 Maryam Khaqan 提出问题 5.2 并证明三个短前缀的公式。固定 TrureTuring 声明给出一般情形的带符号公式。",
+      "motivation": "论文计数产生特定双陆棋停车结果的偏好序列。作者给出前缀长度为零、一、二的公式，继而追问任意固定前缀长度的情形。",
+      "statement": "固定 \\(k\\in\\mathbb N\\)。对 \\(n>k\\)，令 \\(\\pi_{n,k}\\) 为由递增前缀 \\(1,\\ldots,k\\) 和递减后缀 \\(n,n-1,\\ldots,k+1\\) 构成的排列。产生双陆棋停车结果 \\(\\pi_{n,k}\\) 的偏好序列数，能否写成若干下标依赖于 \\(n\\) 的 Motzkin 数的和？\n\n记 \\(M_m\\) 为普通 Motzkin 数，\\(C_i\\) 为第 \\(i\\) 个 Catalan 数。定义多项式 \\(Q_k(T)\\)\n\\[Q_0(T)=1,\\qquad Q_{k+1}(T)=T^2Q_k(T)-T\\sum_{i=0}^{k} C_iQ_{k-i}(T).\\]\n\n在 Lean 中证明，对每个 \\(k<n\\)，都有\n\\[\\left|O_B^{-1}(\\pi_{n,k})\\right|=\\sum_{j=0}^{2k} [T^j]Q_k(T)\\,M_{n-k+j}.\\]",
+      "title": "递增前缀的双陆棋停车结果与带符号的 Motzkin 数和"
+    }
+  },
+  "repository": "lean4human/L4H-20261209-134635-0BFB-CliftonHarrisKhaqanBackgammonMotzkin",
+  "review_scope": {
+    "boundary_cases": "The prefix may be empty, the suffix may have length one, and the walk generator counts the empty walk at length zero. The hypothesis k < n excludes zero total length and the diagonal.",
+    "correspondence": {
+      "conclusion": "The target asserts an integer equality between the cardinality of the exact outcome fiber and the finite signed sum over offsets zero through 2k from n minus k.",
+      "correspondence": "The definitions enumerate the mathematical objects directly, and the indexed coefficient list realizes the displayed polynomial formula. A proof of this explicit equality answers the original existence question affirmatively.",
+      "definitions": "The parking process and fiber follow section 1.2 and Proposition 1.5. The walks follow Definition 3.14. The coefficient polynomial uses ordinary Catalan numbers and the recurrence displayed in the frozen manuscript.",
+      "hypotheses": "The outcome length is n and the prefix length is k, both natural. The only restriction on those lengths in the target is k < n, with the empty prefix included as in the published reverse case.",
+      "reviewer": "site-review-LLuLEoXqhNsTgbNqKqR65tlz-WW17aFxId8QfCAekoM",
+      "scope": "The general polynomial specifies a particular answer credited to TrureTuring. The frozen target is restricted to the increasing-prefix and decreasing-suffix outcome with a nonempty suffix.",
+      "source_statement": "Question 5.2 on printed p. 27 asks for a sum of Motzkin numbers with indices depending on n for the specified backgammon outcome and any n greater than a fixed k."
+    },
+    "dependencies": "The frozen target imports Mathlib and defines its own enumerations and coefficient rows. The paper supplies the definitions and special cases, and the fixed upstream declaration supplies the general formula for the upstream definitions.",
+    "domains": "Spot and car labels are positive integers at most n. Walk lengths and heights are natural numbers. Coefficients and sums are integers, with nonnegative counts cast to integers.",
+    "nonvacuity": "For every k the pair n = k + 1 satisfies the premise, and the word assigning each car its position in the permutation always realizes that outcome.",
+    "preparer": "site-publication-1ac66ce5963f490b68cf544c43e244e4e6c553a3",
+    "reviewer": "site-review-LLuLEoXqhNsTgbNqKqR65tlz-WW17aFxId8QfCAekoM",
+    "source_sha256": "3e90ac860cfc8e5a0dcbe56b3d3fce3f85df7e6f7b6e3f6b7258ed3e5f7cf7cc",
+    "target_digest": "f7bab5faa843f6a8b424d50fa969de0dd94b5ad8501b4317556d9c86442effc4"
+  },
+  "schema": "mathesis.paper-target-proposal.v1",
+  "source": {
+    "authors": [
+      "Alexander Clifton",
+      "Pamela E. Harris",
+      "Maryam Khaqan"
+    ],
+    "locator": "arXiv:2611.29890v1, Section 5, Question 5.2, printed p. 27.",
+    "path": "README.md",
+    "prior_credit": "Clifton, Harris, and Khaqan give the cases of prefix length 0, 1, and 2 in Theorem 1.8 and Corollaries 1.9–1.10 on their stated ranges. The fixed TrureTuring declaration proves the signed Motzkin formula on the range of Question 5.2.",
+    "revision": "1ac66ce5963f490b68cf544c43e244e4e6c553a3",
+    "sha256": "3e90ac860cfc8e5a0dcbe56b3d3fce3f85df7e6f7b6e3f6b7258ed3e5f7cf7cc"
+  },
+  "source_digest": "3e90ac860cfc8e5a0dcbe56b3d3fce3f85df7e6f7b6e3f6b7258ed3e5f7cf7cc",
+  "sources": {
+    "README.md": {
+      "sha256": "3e90ac860cfc8e5a0dcbe56b3d3fce3f85df7e6f7b6e3f6b7258ed3e5f7cf7cc"
+    }
+  },
+  "target": {
+    "lean": "import Mathlib\n\ndef backgammonMoveToVacancy (car : Nat) : List Nat → List Nat\n  | [] => []\n  | spot :: spots =>\n    if spot = 0 then car :: spots else spot :: backgammonMoveToVacancy car spots\n\ndef backgammonParkAt (car preferred : Nat) (lot : List Nat) : List Nat :=\n  let index := preferred - 1\n  match lot.drop index with\n  | [] => lot\n  | displaced :: rest =>\n    let parked := lot.take index ++ (car :: rest)\n    if displaced = 0 then parked else backgammonMoveToVacancy displaced parked\n\ndef backgammonOutcome (word : List Nat) : List Nat :=\n  (word.zipIdx 1).foldl (fun lot (preferred, car) => backgammonParkAt car preferred lot)\n    (List.replicate word.length 0)\n\ndef backgammonPreferenceWords (choices : List Nat) : Nat → List (List Nat)\n  | 0 => [[]]\n  | length + 1 =>\n    let shorter := backgammonPreferenceWords choices length\n    choices.flatMap (fun spot => shorter.map (fun word => spot :: word))\n\ndef outcomeWords (outcome : List Nat) : List (List Nat) :=\n  (backgammonPreferenceWords ((List.range outcome.length).map Nat.succ) outcome.length).filter\n    (fun word => backgammonOutcome word == outcome)\n\ndef reverseOutcome (n : Nat) : List Nat :=\n  ((List.range n).map Nat.succ).reverse\n\ndef withIncreasingPrefix (k : Nat) (suffix : List Nat) : List Nat :=\n  (List.range k).map Nat.succ ++ suffix.map (fun car => k + car)\n\ndef backgammonMotzkinWalksFrom : Nat → Nat → List (List Int)\n  | 0, height => if height = 0 then [[]] else []\n  | steps + 1, height =>\n    let level := (backgammonMotzkinWalksFrom steps height).map (fun walk => 0 :: walk)\n    let up := (backgammonMotzkinWalksFrom steps (height + 1)).map (fun walk => 1 :: walk)\n    let down := match height with\n      | 0 => []\n      | lower + 1 =>\n        (backgammonMotzkinWalksFrom steps lower).map (fun walk => (-1) :: walk)\n    level ++ up ++ down\n\ndef motzkinWalks (n : Nat) : List (List Int) :=\n  backgammonMotzkinWalksFrom n 0\n\ndef backgammonCatalan (n : Nat) : Nat :=\n  Nat.choose (2 * n) n / (n + 1)\n\ndef backgammonCoefficientRows : Nat → List (Nat → Int)\n  | 0 => [fun degree => if degree = 0 then 1 else 0]\n  | k + 1 =>\n    let previous := backgammonCoefficientRows k\n    let next : Nat → Int := fun\n      | 0 => 0\n      | degree + 1 =>\n        let shifted := match degree with\n          | 0 => 0\n          | j + 1 => (previous.headD (fun _ => 0)) j\n        shifted - ((previous.zipIdx 0).map\n          (fun (coeff, i) => (backgammonCatalan i : Int) * coeff degree)).sum\n    next :: previous\n\ndef signedCoefficients (k : Nat) : List Int :=\n  let coeff := (backgammonCoefficientRows k).headD (fun _ => 0)\n  (List.range (2 * k + 1)).map coeff\n\ndef wishpool_target_prop : Prop :=\n  ∀ (n k : Nat), k < n →\n    ((outcomeWords (withIncreasingPrefix k (reverseOutcome (n - k)))).length : Int) =\n      (((signedCoefficients k).zipIdx (n - k)).map\n        (fun (a, j) => a * ((motzkinWalks j).length : Int))).sum\n",
+    "state": "preparing",
+    "target_digest": "f7bab5faa843f6a8b424d50fa969de0dd94b5ad8501b4317556d9c86442effc4"
+  },
+  "target_id": "proposition"
+}
