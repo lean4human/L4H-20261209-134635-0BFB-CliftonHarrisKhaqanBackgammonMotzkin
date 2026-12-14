@@ -215,11 +215,11 @@ private theorem oneBasedRange (n : Nat) :
 private theorem preferenceWords_eq (spots length : Nat) :
     backgammonPreferenceWords ((List.range spots).map Nat.succ) length =
       BackgammonIncreasingPrefix.preferenceWords spots length := by
+  rw [oneBasedRange]
   induction length with
   | zero => rfl
   | succ length ih =>
-    simp only [backgammonPreferenceWords, BackgammonIncreasingPrefix.preferenceWords,
-      oneBasedRange, ih]
+    simp only [backgammonPreferenceWords, BackgammonIncreasingPrefix.preferenceWords, ih]
 
 private theorem preferenceWords_valid (spots length : Nat) (word : List Nat)
     (member : word ∈ BackgammonIncreasingPrefix.preferenceWords spots length) :
@@ -309,13 +309,12 @@ private theorem walksFrom_nodup (n height : Nat) :
         disjoint_labeled_walks 0 1 (by decide) _ _⟩
     | succ height =>
       simp only [backgammonMotzkinWalksFrom, List.nodup_append]
-      refine ⟨labeled_walks_nodup 0 (ih _),
-        ⟨labeled_walks_nodup 1 (ih _), labeled_walks_nodup (-1) (ih _),
-          disjoint_labeled_walks 1 (-1) (by decide) _ _⟩, ?_⟩
+      refine ⟨⟨labeled_walks_nodup 0 (ih _), labeled_walks_nodup 1 (ih _),
+        disjoint_labeled_walks 0 1 (by decide) _ _⟩, labeled_walks_nodup (-1) (ih _), ?_⟩
       intro a ha b hb
-      rcases List.mem_append.mp hb with up | down
-      · exact disjoint_labeled_walks 0 1 (by decide) _ _ a ha b up
-      · exact disjoint_labeled_walks 0 (-1) (by decide) _ _ a ha b down
+      rcases List.mem_append.mp ha with level | up
+      · exact disjoint_labeled_walks 0 (-1) (by decide) _ _ a level b hb
+      · exact disjoint_labeled_walks 1 (-1) (by decide) _ _ a up b hb
 
 private def stepHeight (step : Step) (height : Nat) : Option Nat :=
   match step, height with
@@ -338,7 +337,7 @@ private theorem trace_cons_height (step : Step) (word : List Step) (height : Nat
   | none => simp
   | some next =>
     cases t : trace word next with
-    | none => simp
+    | none => simp [t]
     | some result =>
       obtain ⟨finish, visits⟩ := result
       by_cases finishZero : finish = 0 <;> simp [t, finishZero]
@@ -380,7 +379,7 @@ private theorem mem_walksFrom (n height : Nat) (word : List Int) :
         exact ⟨step :: steps, by simp [labels], by simp [len],
           (trace_cons_height _ _ _).mpr ⟨next, legal, closed⟩⟩
       simp only [backgammonMotzkinWalksFrom, List.mem_append] at member
-      rcases member with level | (up | down)
+      rcases member with (level | up) | down
       · exact appendStep .horizontal height rfl level
       · exact appendStep .up (height + 1) rfl up
       · cases height with
@@ -401,18 +400,18 @@ private theorem mem_walksFrom (n height : Nat) (word : List Int) :
         | horizontal =>
           have eq : height = next := Option.some.inj legal
           subst next
-          exact Or.inl labeled
+          exact Or.inl (Or.inl labeled)
         | up =>
           have eq : height + 1 = next := Option.some.inj legal
           subst next
-          exact Or.inr (Or.inl labeled)
+          exact Or.inl (Or.inr labeled)
         | down =>
           cases height with
           | zero => simp [stepHeight] at legal
           | succ height =>
             have eq : height = next := Option.some.inj legal
             subst next
-            exact Or.inr (Or.inr labeled)
+            exact Or.inr labeled
 
 private theorem motzkin_length_eq (n : Nat) :
     (motzkinWalks n).length = (BackgammonMotzkinPaths.motzkinWalks n).length := by
@@ -498,12 +497,26 @@ private theorem pinnedCoefficient_succ (k degree : Nat) :
           (liftCatalan i.val : Int) * pinnedCoefficient (k - i.val) degree)).sum := by
   unfold pinnedCoefficient
   conv => lhs; rw [BackgammonMotzkinPaths.signedCoefficients]
-  change
-    ((List.finRange (k + 1)).foldr (fun i acc => subtractPadded acc
-      ((BackgammonMotzkinPaths.signedCoefficients (k - i.val)).map ((liftCatalan i.val : Int) * ·)))
-      (0 :: BackgammonMotzkinPaths.signedCoefficients k)).getD degree 0 = _
-  rw [fold_subtractPadded_getD]
-  simp only [getD_scale]
+  rw [List.getD_cons_succ]
+  refine Eq.trans (b :=
+    ((List.finRange (k + 1)).foldr
+      (fun i acc => subtractPadded acc
+        ((BackgammonMotzkinPaths.signedCoefficients (k - i.val)).map ((liftCatalan i.val : Int) * ·)))
+      (0 :: BackgammonMotzkinPaths.signedCoefficients k)).getD degree 0) ?_ ?_
+  · apply congrArg (fun coefficients : List Int => coefficients.getD degree 0)
+    apply congrArg (fun step : Fin (k + 1) → List Int → List Int =>
+      (List.finRange (k + 1)).foldr step (0 :: BackgammonMotzkinPaths.signedCoefficients k))
+    funext i acc
+    generalize (BackgammonMotzkinPaths.signedCoefficients (k - i.val)).map
+      ((liftCatalan i.val : Int) * ·) = coeffs
+    induction acc generalizing coeffs with
+    | nil => rfl
+    | cons a acc ih =>
+      cases coeffs with
+      | nil => rfl
+      | cons b coeffs => exact congrArg ((a - b) :: ·) (ih coeffs)
+  · rw [fold_subtractPadded_getD]
+    simp only [getD_scale]
 
 private def pinnedCoefficientRows (k : Nat) : List (Nat → Int) :=
   (List.finRange (k + 1)).map (fun i => pinnedCoefficient (k - i.val))
